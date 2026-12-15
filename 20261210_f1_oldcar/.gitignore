@@ -11,3 +11,5 @@ rosbag2_*/
 .vscode/
 .idea/
 .DS_Store
+# 雙擊用的啟動器執行檔（在車上用 src/car_console/launcher/launcher.c 編譯）
+F1TENTH控制台

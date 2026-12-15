@@ -12,11 +12,11 @@
 | `yahboom_20261210.tar.gz` | 後車**修改前**的原版封存（比對用） |
 | `chanky_20261210.tar.gz` | 前車原版封存 |
 
-`20261210_car/F1TENTH控制台`（aarch64 啟動器執行檔）依照 `.gitignore` 沒有上傳。
+兩台車的雙擊啟動器 `F1TENTH控制台`（aarch64 執行檔）依照 `.gitignore` 沒有上傳。編譯方式見下方「雙擊圖示開 GUI」。
 
 ## 相對於 20261210 原版的修改
 
-前車 `20261210_f1_oldcar/` **沒有修改**，跟 `chanky_20261210.tar.gz` 相同。以下全部是後車 `20261210_car/f1tenth-main/src/` 的修改。
+第 1～3 項是後車 `20261210_car/f1tenth-main/src/` 的修改，第 4 項兩台車都有改。前車的程式除了第 4 項之外，跟 `chanky_20261210.tar.gz` 相同。
 
 ### 1. 超車決策換成 overtake 版（加權成本選路）
 
@@ -73,6 +73,14 @@
 
 新地圖的流程：③ 存地圖 → ④ 生成中心線 → ⑤ 確認方向 → ⑨ 建立超車資產 → 啟動。過程中不用選任何檔案。
 
+### 4. 兩台車都可以雙擊圖示開 GUI
+
+- 所有 `.sh` 在 git 裡都標成可執行，之前從 Windows 上傳時這個權限掉了。
+- 前車新增啟動器原始碼 `src/car_console/launcher/launcher.c`，作法跟後車一樣。
+- 前車的 `start_console.sh` 補上後車 `start_gui.sh` 已經有的兩項處理。少了它們，雙擊開啟時會跑到錯的 ROS 網路，出錯也看不到訊息：
+  - 從 `~/.bashrc` 讀 `ROS_DOMAIN_ID`、`ROS_LOCALHOST_ONLY`、`RMW_IMPLEMENTATION`。
+  - 沒有終端時，輸出寫到 `~/.cache/car_console.log`。
+
 ### 修改的檔案
 
 | 套件 | 檔案 |
@@ -82,6 +90,7 @@
 | `f1tenth_overtaking_core` | 整包換成 overtake 版。新增 `fast_cost_selector_v1.py`、`fast_cost_v1.py`、`fast_cost_summary_adapter_v1.py`、`fast_rollout.py`、`native_option_summary_v1.py`、`reference_lookup.py`、`runtime.py`、`test/check_upstream_parity.py`，其餘核心檔案一併更新 |
 | `overtaking_ros2` | `overtaking_decision.py`、`path_generation.py`、`planning.py`、`relative_state.py`、`launch/vehicle.launch.py`、內建地圖 `maps/*/v1`、`README.md` |
 | `overtaking_msgs` | `msg/VehicleState.msg` |
+| 前車 `20261210_f1_oldcar` | `start_console.sh`、`src/car_console/launcher/launcher.c`（新增）、`.gitignore`、`README.md` |
 
 ## 部署到車上
 
@@ -92,6 +101,37 @@ colcon build --symlink-install --packages-up-to car_overtake car_gui
 ```
 
 `overtaking_msgs` 改過，所以第一次要重新建置。之後只改 Python 的話，因為用了 `--symlink-install`，重開 GUI 就會生效。
+
+### 雙擊圖示開 GUI（兩台車）
+
+兩台車都有一個小啟動器 `F1TENTH控制台`，雙擊就會執行旁邊的啟動腳本：
+
+| 車 | 啟動器位置 | 執行的腳本 | 沒有終端時的記錄檔 |
+|---|---|---|---|
+| 後車 yahboom | `20261210_car/F1TENTH控制台` | `f1tenth-main/start_gui.sh` | `~/.cache/car_gui.log` |
+| 前車 chanky | `20261210_f1_oldcar/F1TENTH控制台` | `start_console.sh` | `~/.cache/car_console.log` |
+
+- 兩個腳本都會從 `~/.bashrc` 讀 `ROS_DOMAIN_ID` 等設定。
+- 第一次使用都會自動編譯。
+- 啟動器用的是相對路徑，資料夾搬到哪裡都能用。
+
+啟動器是 aarch64 執行檔，`.gitignore` 排除了它，所以從 GitHub 抓下來後要在各自的 Jetson 上編譯一次：
+
+```bash
+# 後車 yahboom
+cd 20261210_car
+gcc -O2 -o "F1TENTH控制台" f1tenth-main/src/car_gui/launcher/launcher.c
+chmod +x f1tenth-main/start_gui.sh       # git clone 會保留執行權限；用 zip 或從 Windows 複製的要補
+
+# 前車 chanky
+cd 20261210_f1_oldcar
+gcc -O2 -o "F1TENTH控制台" src/car_console/launcher/launcher.c
+chmod +x start_console.sh
+```
+
+接著在檔案管理員雙擊 `F1TENTH控制台` 就能開。點了沒反應的話，看上表的記錄檔。
+
+後車的 `start_gui.sh` 只有在「完全沒建置過」時才會建置 `car_gui`。這次 `overtaking_msgs` 有改，所以第一次還是要先跑上面的 `colcon build`。
 
 ## 已知問題（尚未修改）
 

@@ -14,6 +14,18 @@ uses a shared master map version for each field session.
 [前車自走_雙車超車_說明.md](前車自走_雙車超車_說明.md)，共用地圖見 [雙車共用地圖_說明.md](雙車共用地圖_說明.md)。
 啟動 GUI：`./start_console.sh`（缺 `car_lead` 時會自動編譯）。
 
+**雙擊圖示開 GUI**：在這一層先編譯一次啟動器（執行檔不進 git）：
+
+```bash
+gcc -O2 -o "F1TENTH控制台" src/car_console/launcher/launcher.c
+chmod +x start_console.sh      # 用 zip 或從 Windows 複製時要補
+```
+
+之後在檔案管理員雙擊 `F1TENTH控制台` 就會執行 `start_console.sh`：
+- 會從 `~/.bashrc` 讀 `ROS_DOMAIN_ID` 等設定。
+- 沒有終端時，輸出記錄在 `~/.cache/car_console.log`。
+- 第一次會自動編譯，約 2 分鐘，期間畫面不會有反應。
+
 ### 新增 / 修改的程式
 
 | 檔案 | 內容 |
